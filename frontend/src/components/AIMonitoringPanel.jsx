@@ -1,10 +1,3 @@
-/**
- * AIMonitoringPanel
- * 
- * React component for displaying AI monitoring status
- * Shows camera feed, gaze direction, face count, and violations
- */
-
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Box,
@@ -23,86 +16,79 @@ import {
   Warning as WarningIcon
 } from '@mui/icons-material';
 
-const AIMonitoringPanel = ({ 
-  aiMonitoring, 
+const AIMonitoringPanel = ({
+  aiMonitoring,
   isActive = false,
   showVideo = true,
-  showStats = true 
+  showStats = true
 }) => {
   const videoContainerRef = useRef(null);
   const [gazeDirection, setGazeDirection] = useState('unknown');
   const [isLookingAway, setIsLookingAway] = useState(false);
   const [lookingAwayDuration, setLookingAwayDuration] = useState(0);
   const [stats, setStats] = useState(null);
-  
-  // Update stats periodically
+
   useEffect(() => {
     if (!aiMonitoring || !isActive) return;
-    
+
     const interval = setInterval(() => {
       const currentStats = aiMonitoring.getStats();
       setStats(currentStats);
-    }, 1000); // Update every second
-    
+    }, 1000);
+
     return () => clearInterval(interval);
   }, [aiMonitoring, isActive]);
-  
-  // Setup video element
+
   useEffect(() => {
     if (!aiMonitoring || !showVideo || !videoContainerRef.current) return;
-    
+
     const videoElement = aiMonitoring.getVideoElement();
     if (!videoElement) {
-      // Try to get video element from service directly
+
       const service = aiMonitoring;
       if (service && service.videoElement) {
         const video = service.videoElement;
         videoContainerRef.current.innerHTML = '';
         videoContainerRef.current.appendChild(video);
-        
+
         video.style.width = '100%';
         video.style.height = '100%';
         video.style.minHeight = '320px';
         video.style.objectFit = 'cover';
         video.style.borderRadius = '8px';
-        video.style.transform = 'scaleX(-1)'; // Mirror video
+        video.style.transform = 'scaleX(-1)';
       }
       return;
     }
-    
-    // Add video to container
+
     videoContainerRef.current.innerHTML = '';
     videoContainerRef.current.appendChild(videoElement);
-    
-    // Style video - larger and taller
+
     videoElement.style.width = '100%';
     videoElement.style.height = '100%';
     videoElement.style.minHeight = '320px';
     videoElement.style.objectFit = 'cover';
     videoElement.style.borderRadius = '8px';
-    videoElement.style.transform = 'scaleX(-1)'; // Mirror video
-    
+    videoElement.style.transform = 'scaleX(-1)';
+
   }, [aiMonitoring, showVideo, isActive]);
-  
-  // Setup status callback
+
   useEffect(() => {
     if (!aiMonitoring) return;
-    
+
     aiMonitoring.setStatusChangeCallback((status) => {
       setGazeDirection(status.direction);
       setIsLookingAway(status.lookingAway);
       setLookingAwayDuration(Math.round(status.duration / 1000));
     });
   }, [aiMonitoring]);
-  
-  // Direction colors
+
   const getDirectionColor = (dir) => {
     if (dir === 'center') return 'success';
     if (dir === 'unknown') return 'default';
     return 'warning';
   };
-  
-  // Direction icon
+
   const getDirectionIcon = (dir) => {
     const style = { fontSize: 40 };
     switch (dir) {
@@ -114,8 +100,7 @@ const AIMonitoringPanel = ({
       default: return <VisibilityIcon sx={style} color="disabled" />;
     }
   };
-  
-  // Vietnamese direction name
+
   const getDirectionVietnamese = (dir) => {
     const map = {
       'left': 'Trái',
@@ -127,7 +112,7 @@ const AIMonitoringPanel = ({
     };
     return map[dir] || dir;
   };
-  
+
   if (!aiMonitoring) {
     return (
       <Paper sx={{ p: 2 }}>
@@ -137,33 +122,29 @@ const AIMonitoringPanel = ({
       </Paper>
     );
   }
-  
-  // Check if camera is actually ready by checking video element or service state
-  // aiMonitoring can be either the service instance or have getVideoElement method
+
   const checkCameraReady = () => {
     if (isActive) return true;
     if (!aiMonitoring) return false;
-    
-    // Check if it's a service instance with cameraReady property
+
     if (aiMonitoring.cameraReady !== undefined) {
       return aiMonitoring.cameraReady;
     }
-    
-    // Check if video element exists
+
     try {
       const videoElement = aiMonitoring.getVideoElement ? aiMonitoring.getVideoElement() : null;
       if (videoElement && videoElement.readyState >= 2) {
-        return true; // Video is loaded enough to play
+        return true;
       }
     } catch (e) {
-      // Ignore errors
+
     }
-    
+
     return false;
   };
-  
+
   const cameraReady = checkCameraReady();
-  
+
   return (
     <Paper sx={{ p: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -172,21 +153,21 @@ const AIMonitoringPanel = ({
         ) : (
           <VideocamOffIcon color="disabled" sx={{ mr: 1 }} />
         )}
-        
+
         <Box sx={{ ml: 'auto' }}>
-          <Chip 
+          <Chip
             label={cameraReady ? 'Active' : 'Inactive'}
             color={cameraReady ? 'success' : 'default'}
             size="small"
           />
         </Box>
       </Box>
-      
-      {/* Video Feed */}
+
+      {}
       {showVideo && (
-        <Box 
+        <Box
           ref={videoContainerRef}
-          sx={{ 
+          sx={{
             mb: 2,
             bgcolor: '#000',
             borderRadius: 1,
@@ -207,8 +188,8 @@ const AIMonitoringPanel = ({
           )}
         </Box>
       )}
-      
-      {/* Gaze Direction - Only show if showStats is true */}
+
+      {}
       {isActive && showStats && (
         <>
           <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
@@ -216,24 +197,24 @@ const AIMonitoringPanel = ({
               <Typography variant="subtitle2" color="text.secondary" gutterBottom>
                 Hướng Nhìn
               </Typography>
-              
+
               <Box sx={{ my: 2 }}>
                 {getDirectionIcon(gazeDirection)}
               </Box>
-              
-              <Chip 
+
+              <Chip
                 label={getDirectionVietnamese(gazeDirection)}
                 color={getDirectionColor(gazeDirection)}
                 sx={{ mb: 1 }}
               />
-              
+
               {isLookingAway && lookingAwayDuration > 0 && (
                 <Box sx={{ mt: 2 }}>
                   <Alert severity="warning" icon={<WarningIcon />}>
                     Nhìn đi chỗ khác: {lookingAwayDuration}s
                   </Alert>
-                  <LinearProgress 
-                    variant="determinate" 
+                  <LinearProgress
+                    variant="determinate"
                     value={Math.min((lookingAwayDuration / 5) * 100, 100)}
                     color="warning"
                     sx={{ mt: 1 }}
@@ -242,15 +223,15 @@ const AIMonitoringPanel = ({
               )}
             </Box>
           </Paper>
-          
-          {/* Direction Indicator (Compass) */}
+
+          {}
           <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
             <Typography variant="subtitle2" color="text.secondary" gutterBottom align="center">
               Chỉ Báo Hướng
             </Typography>
-            <Box 
-              sx={{ 
-                display: 'grid', 
+            <Box
+              sx={{
+                display: 'grid',
                 gridTemplateColumns: '1fr 1fr 1fr',
                 gap: 1,
                 maxWidth: 200,
@@ -259,41 +240,41 @@ const AIMonitoringPanel = ({
               }}
             >
               <div />
-              <Box sx={{ 
-                textAlign: 'center', 
+              <Box sx={{
+                textAlign: 'center',
                 fontSize: 24,
                 color: gazeDirection === 'up' ? 'error.main' : 'text.disabled'
               }}>
                 ↑
               </Box>
               <div />
-              
-              <Box sx={{ 
-                textAlign: 'center', 
+
+              <Box sx={{
+                textAlign: 'center',
                 fontSize: 24,
                 color: gazeDirection === 'left' ? 'error.main' : 'text.disabled'
               }}>
                 ←
               </Box>
-              <Box sx={{ 
-                textAlign: 'center', 
+              <Box sx={{
+                textAlign: 'center',
                 fontSize: 24,
                 color: gazeDirection === 'center' ? 'success.main' : 'text.disabled',
                 fontWeight: 'bold'
               }}>
                 ⊙
               </Box>
-              <Box sx={{ 
-                textAlign: 'center', 
+              <Box sx={{
+                textAlign: 'center',
                 fontSize: 24,
                 color: gazeDirection === 'right' ? 'error.main' : 'text.disabled'
               }}>
                 →
               </Box>
-              
+
               <div />
-              <Box sx={{ 
-                textAlign: 'center', 
+              <Box sx={{
+                textAlign: 'center',
                 fontSize: 24,
                 color: gazeDirection === 'down' ? 'error.main' : 'text.disabled'
               }}>
@@ -304,14 +285,14 @@ const AIMonitoringPanel = ({
           </Paper>
         </>
       )}
-      
-      {/* Statistics */}
+
+      {}
       {showStats && stats && (
         <Paper variant="outlined" sx={{ p: 2 }}>
           <Typography variant="subtitle2" gutterBottom>
             📊 Thống Kê
           </Typography>
-          
+
           <Grid container spacing={2} sx={{ mt: 1 }}>
             <Grid item xs={6}>
               <Typography variant="caption" color="text.secondary">
@@ -321,7 +302,7 @@ const AIMonitoringPanel = ({
                 {stats.totalDetections || 0}
               </Typography>
             </Grid>
-            
+
             <Grid item xs={6}>
               <Typography variant="caption" color="text.secondary">
                 Violations
@@ -330,7 +311,7 @@ const AIMonitoringPanel = ({
                 {stats.totalViolations || 0}
               </Typography>
             </Grid>
-            
+
             <Grid item xs={6}>
               <Typography variant="caption" color="text.secondary">
                 Uptime
@@ -339,7 +320,7 @@ const AIMonitoringPanel = ({
                 {stats.uptime || 0}s
               </Typography>
             </Grid>
-            
+
             <Grid item xs={6}>
               <Typography variant="caption" color="text.secondary">
                 Avg Time
@@ -349,8 +330,8 @@ const AIMonitoringPanel = ({
               </Typography>
             </Grid>
           </Grid>
-          
-          {/* Detailed Stats */}
+
+          {}
           {stats.gazeDetectorStats && (
             <Box sx={{ mt: 2 }}>
               <Typography variant="caption" color="text.secondary">
@@ -361,30 +342,30 @@ const AIMonitoringPanel = ({
                   <Typography variant="caption">Center</Typography>
                   <Typography variant="caption">{stats.gazeDetectorStats.centerPercentage}%</Typography>
                 </Box>
-                <LinearProgress 
-                  variant="determinate" 
+                <LinearProgress
+                  variant="determinate"
                   value={parseFloat(stats.gazeDetectorStats.centerPercentage) || 0}
                   color="success"
                   sx={{ mb: 1 }}
                 />
-                
+
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
                   <Typography variant="caption">Left</Typography>
                   <Typography variant="caption">{stats.gazeDetectorStats.leftPercentage}%</Typography>
                 </Box>
-                <LinearProgress 
-                  variant="determinate" 
+                <LinearProgress
+                  variant="determinate"
                   value={parseFloat(stats.gazeDetectorStats.leftPercentage) || 0}
                   color="warning"
                   sx={{ mb: 1 }}
                 />
-                
+
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
                   <Typography variant="caption">Right</Typography>
                   <Typography variant="caption">{stats.gazeDetectorStats.rightPercentage}%</Typography>
                 </Box>
-                <LinearProgress 
-                  variant="determinate" 
+                <LinearProgress
+                  variant="determinate"
                   value={parseFloat(stats.gazeDetectorStats.rightPercentage) || 0}
                   color="warning"
                   sx={{ mb: 1 }}
@@ -392,7 +373,7 @@ const AIMonitoringPanel = ({
               </Box>
             </Box>
           )}
-          
+
         </Paper>
       )}
     </Paper>
@@ -400,4 +381,3 @@ const AIMonitoringPanel = ({
 };
 
 export default AIMonitoringPanel;
-

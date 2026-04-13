@@ -72,8 +72,7 @@ PROHIBITED_ITEMS = {
     'chuot': {'severity': 'low', 'name_vi': 'Chuột'},
 }
 
-# Allowed items (won't trigger violation)
-# Có thể thêm 'bottle', 'cup' nếu muốn cho phép chai nước, cốc
+
 ALLOWED_ITEMS = []
 
 
@@ -83,7 +82,6 @@ async def load_models():
     global coco_model, custom_model, coco_model_size
     
     try:
-        # Load COCO pre-trained model (80 classes)
         if USE_DUAL_MODEL:
             # Validate model size
             valid_sizes = ['n', 's', 'm', 'l', 'x']
@@ -104,12 +102,11 @@ async def load_models():
                        f"{'Large (accurate)' if model_size == 'l' else ''}"
                        f"{'XLarge (most accurate)' if model_size == 'x' else ''}")
             
-            coco_model = YOLO(model_name)  # Auto-download if not exists
+            coco_model = YOLO(model_name)  
             logger.info(f"✅ COCO model loaded! Classes: {len(coco_model.names)}")
         else:
             logger.info("Dual model disabled, skipping COCO model...")
         
-        # Load custom model (your 4 classes)
         logger.info(f"Loading custom model from {CUSTOM_MODEL_PATH}...")
         custom_model = YOLO(CUSTOM_MODEL_PATH)
         logger.info(f"✅ Custom model loaded! Classes: {custom_model.names}")
@@ -264,11 +261,8 @@ def run_coco_detection(img: np.ndarray, conf_threshold: float) -> List[Dict]:
     """Run COCO model detection"""
     detections = []
     
-    # Chỉ quan tâm một số classes cụ thể từ COCO (bỏ 'mouse', thêm các classes hữu ích)
     target_classes = [
-        # Classes cơ bản
         'cell phone', 'book', 'laptop', 'keyboard',
-        # Classes bổ sung cho phòng thi
         'backpack', 'handbag', 'umbrella', 'remote', 'tv', 'clock', 'scissors'
     ]
     
@@ -519,11 +513,6 @@ def filter_may_tinh_false_positives(
         # Reasonable aspect ratio for a calculator (usually 1.5:1 to 3:1)
         reasonable_aspect = 1.0 <= aspect_ratio <= 4.0
         
-        # Filter criteria:
-        # 1. Confidence quá thấp
-        # 2. Quá lớn (có thể là background)
-        # 3. Ở rìa ảnh và quá lớn
-        # 4. Aspect ratio không hợp lý
         
         should_remove = False
         reason = ""
